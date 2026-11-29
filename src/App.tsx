@@ -93,7 +93,7 @@ export default function App(){
    {screen==='nutrition'&&<NutritionPage/>}
    {attendanceError&&<div role="alert" className="attendance-error">{attendanceError}</div>}
   </main>
-  <footer className="guide-footer"><span><Activity size={15}/> SANAFIT</span><span>Home program · workouts Saturday, Monday & Wednesday</span><span>Stop for sharp pain, dizziness, chest pain, or unusual breathing difficulty.</span></footer>
+  <footer className="guide-footer"><span><Activity size={15}/> SANAFIT</span><span>Home program · workouts Saturday, Monday & Wednesday</span><span>Stop for sharp pain, dizziness, chest pain, or unusual breathing difficulty.</span><span className="footer-credit">by <a href="https://sabiry.dev" target="_blank" rel="noreferrer">sabiry.dev</a></span></footer>
  </div>;
 }
 function DayPicker({selected,today,days,onSelect}:{selected:string;today:string;days:TrainingDay[];onSelect:(day:string)=>void}){return <div className="day-picker" aria-label="Choose workout day">{dayKeys.map(key=>{const day=days.find(item=>item.id===key)!;return <button key={key} className={`day-pick ${selected===key?'day-pick-active':''} ${today===key?'day-pick-today':''}`} onClick={()=>onSelect(day.id)} aria-pressed={selected===key}><span>{day.name.slice(0,3)}</span><i>{day.exercises.length?'TRAIN':'REST'}</i></button>})}</div>}
