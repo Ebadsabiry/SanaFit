@@ -1,15 +1,15 @@
-﻿import { useEffect, useMemo, useState } from 'react';
-import { Activity, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, Download, Dumbbell, Info, Moon, Printer, Search, Sun, Target } from 'lucide-react';
+﻿import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Activity, Apple, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, Download, Dumbbell, Info, Moon, Printer, Search, Sun, Target, TrendingUp } from 'lucide-react';
 import { allExercises, programWeeks, dayForDate, weekStartKey, warmup, type Exercise, type TrainingDay, type TrainingDay as Day } from './program';
 import { cacheAllExerciseMedia, exerciseMedia, exerciseDemoNotes, exerciseGifCredits } from './exercise-media';
 import { cueFor } from './catalog';
 import { attendanceDb, attendanceId, requestPersistentAttendanceStorage, type AttendanceRecord } from './attendance';
 
-type Screen = 'today' | 'week' | 'exercises' | 'progress';
+type Screen = 'today' | 'week' | 'exercises' | 'progress' | 'nutrition';
 type Theme = 'dark' | 'light';
 const screenFromHash = (hash:string):Screen => {
  const screen=hash.replace(/^#/,'');
- return screen==='week'||screen==='exercises'||screen==='progress'?screen:'today';
+ return screen==='week'||screen==='exercises'||screen==='progress'||screen==='nutrition'?screen:'today';
 };
 const dayKeys = ['sat','sun','mon','tue','wed','thu','fri'];
 const scheduledDays = ['sat','mon','wed'];
@@ -40,7 +40,7 @@ export default function App(){
  return <div className={`guide-shell view-${screen}`} data-theme={theme}>
   <header className="guide-header">
    <a className="guide-brand" href="#today" onClick={event=>{event.preventDefault();navigate('today');setSelectedDay(today)}} aria-label="SanaFit home"><span className="guide-brand-icon"><span className="brand-letter-s">S</span></span><span className="guide-brand-copy"><b>SANAFIT</b><small>HOME WORKOUT PLAN</small></span></a>
-   <nav className="guide-nav" aria-label="Main navigation"><button className={screen==='today'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('today')}><Target size={16}/> Workout</button><button className={screen==='week'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('week')}><CalendarDays size={16}/> Weekly plan</button><button className={screen==='exercises'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('exercises')}><Dumbbell size={16}/> Exercises</button><button className={screen==='progress'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('progress')}><CheckCircle2 size={16}/> Progress</button></nav>
+   <nav className="guide-nav" aria-label="Main navigation"><button className={screen==='today'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('today')}><Target size={16}/> Workout</button><button className={screen==='week'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('week')}><CalendarDays size={16}/> Weekly plan</button><button className={screen==='exercises'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('exercises')}><Dumbbell size={16}/> Exercises</button><button className={screen==='nutrition'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('nutrition')}><Apple size={16}/> Nutrition</button><button className={screen==='progress'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('progress')}><CheckCircle2 size={16}/> Progress</button></nav>
    <div className="guide-header-actions"><button className="guide-theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme==='dark'?'light':'dark'} mode`} title={`Switch to ${theme==='dark'?'light':'dark'} mode`}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==='dark'?'Light mode':'Dark mode'}</span></button><button className="guide-print" onClick={()=>window.print()}><Printer size={16}/><span>Print plan</span></button></div>
   </header>
   <main className="guide-main">
@@ -57,6 +57,7 @@ export default function App(){
    </>}
    {screen==='exercises'&&<ExerciseLibrary/>}
    {screen==='progress'&&<ProgressPage attendance={attendance} currentWeek={currentWeek}/ >}
+   {screen==='nutrition'&&<NutritionPage/>}
    {attendanceError&&<div role="alert" className="attendance-error">{attendanceError}</div>}
   </main>
   <footer className="guide-footer"><span><Activity size={15}/> SANAFIT</span><span>Home program · workouts Saturday, Monday & Wednesday</span><span>Stop for sharp pain, dizziness, chest pain, or unusual breathing difficulty.</span></footer>
@@ -106,3 +107,59 @@ function WeekDay({day,attended,onToggle,onOpen}:{day:Day;attended:boolean;onTogg
 function AttendanceButton({attended,onToggle}:{attended:boolean;onToggle:()=>void}){return <button className={`week-attendance ${attended?'attended':''}`} onClick={onToggle} aria-pressed={attended}>{attended?<Check size={15}/>:<span className="attendance-empty small-empty"/>}{attended?'Completed':'Mark complete'}</button>}
 function ProgressionNote(){return <><aside className="plan-note"><Info size={17}/><div><b>Progress gradually</b><p>{programWeeks[0].approach} Rest 60–90 seconds between most sets and up to 90–120 seconds after squats, lunges, and Romanian deadlifts.</p></div></aside><aside className="plan-note safety-note"><Info size={17}/><div><b>Train safely</b><p>Stop if you experience sharp pain, dizziness, chest pain, or unusual breathing difficulty. For healthy weight and muscle gain, pair this training with the food program and enough daily calories and protein.</p></div></aside></>}
 function ProgressPage({attendance,currentWeek}:{attendance:AttendanceRecord[];currentWeek:string}){const thisWeek=attendance.filter(row=>row.week===currentWeek);return <><section className="guide-intro"><div className="guide-overline">CONSISTENCY & PROGRESSION</div><h1>Your progress</h1><p>Check off each home session after you complete it. Your history stays on this device.</p></section><div className="progress-stats"><article><span>Sessions this week</span><b>{thisWeek.length}<small> / 3</small></b></article><article><span>Total sessions checked in</span><b>{attendance.length}</b></article><article><span>Weekly plan</span><b>3<small> workouts</small></b></article></div><section className="progress-week-card"><header><div><span>THIS WEEK</span><h2>Workout check-ins</h2></div><b>{thisWeek.length}/3</b></header><div className="progress-track"><i style={{width:`${thisWeek.length/3*100}%`}}/></div><div className="attendance-days">{scheduledDays.map(dayId=>{const day=programWeeks[0].days.find(value=>value.id===dayId)!;const done=thisWeek.some(record=>record.dayId===dayId);return <div key={dayId} className={done?'attendance-dot done':'attendance-dot'}><span>{day.name.slice(0,3)}</span>{done?<Check size={14}/>:<i/>}</div>})}</div></section><aside className="plan-note"><Info size={17}/><div><b>Build strength gradually</b><p>Repeat the same plan each week. Add reps with controlled form; once you reach the top of the range easily, increase band tension, slow repetitions, range of motion, variation difficulty, or dumbbell weight.</p></div></aside></>}
+
+const mealTimes=[
+ {id:'breakfast',time:'6:30–7:00 AM',title:'Breakfast',options:['2 eggs, 60 g naan, 200 ml whole milk','40 g oats, 250 ml whole milk, 1 banana, 2 dates'],calories:'~400–450 kcal'},
+ {id:'snack',time:'9:30–10:00 AM',title:'Morning snack',options:['1 banana + 15–20 g walnuts or almonds','2–3 dates + 1 tbsp peanut butter + a glass of milk','150 g full-fat yogurt + 15 g nuts'],calories:'~180–300 kcal'},
+ {id:'lunch',time:'12:30–1:00 PM',title:'Main meal',options:['150 g cooked rice + 75–100 g chicken + vegetables + 1 tsp oil','200–250 g potatoes + 2 eggs + 100–150 g yogurt','150–200 g cooked beans + 60–80 g naan + 100 g yogurt','Rice + beans + yogurt'],calories:'~400–550 kcal'},
+ {id:'shake',time:'3:30–4:00 PM',title:'Afternoon shake',options:['250 ml whole milk + 1 banana + 30 g oats + 1 tbsp peanut butter + 2 dates'],calories:'~500 kcal · 16–18 g protein'},
+ {id:'dinner',time:'6:30–7:00 PM',title:'Dinner',options:['2 eggs + 60 g naan + 30 g cheese + tomato or cucumber','Leftover rice + chicken','Beans + naan + yogurt','Potatoes + eggs + yogurt'],calories:'~350–500 kcal'},
+ {id:'evening',time:'8:30–9:00 PM',title:'Evening snack',options:['200 ml whole milk','150 g yogurt + nuts','Banana + peanut butter','2 dates + milk','Cheese + a small piece of naan'],calories:'~150–300 kcal'}
+];
+const weeklyMenu=[
+ {day:'Saturday',meals:['Eggs + naan + milk','Banana + nuts','Rice + chicken + yogurt','Homemade shake','Eggs + naan + cheese','Yogurt + nuts']},
+ {day:'Sunday',meals:['Oats + milk + banana + dates','Yogurt + nuts','Potatoes + 2 eggs + yogurt','Homemade shake','Beans + naan + cheese','Milk + 2 dates']},
+ {day:'Monday',meals:['Eggs + naan + milk','Banana + peanut butter','Rice + beans + yogurt','Half serving PAN Anabolic Mass','Eggs + naan + cheese','Yogurt + nuts']},
+ {day:'Tuesday',meals:['Oats + milk + banana + peanut butter','Dates + nuts','Chicken + potatoes + yogurt','Homemade shake','Beans + naan','Milk']},
+ {day:'Wednesday',meals:['Eggs + naan + milk','Banana + nuts','Rice + chicken','Half serving PAN Anabolic Mass after workout','Eggs + potatoes + yogurt','Milk + dates']},
+ {day:'Thursday',meals:['Oats + milk + banana + dates','Yogurt + peanut butter','Beans + rice + yogurt','Homemade shake','Eggs + naan + cheese','Banana + milk']},
+ {day:'Friday',meals:['Eggs + naan + milk','Banana + nuts','Potatoes + beans + yogurt','Homemade shake or half serving mass gainer','Eggs + naan + cheese','Milk + dates']}
+];
+type NutritionTab='today'|'week'|'guide';
+function NutritionPage(){
+ const [tab,setTab]=useState<NutritionTab>('today');
+ const [day,setDay]=useState(()=>new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'Asia/Kabul'}).format(new Date()));
+ const [checked,setChecked]=useState<Record<string,string[]>>(()=>{try{return JSON.parse(localStorage.getItem('sanafit-meals-v1')||'{}')}catch{return {}}});
+ const [weights,setWeights]=useState<{date:string;kg:number}[]>(()=>{try{return JSON.parse(localStorage.getItem('sanafit-weight-v1')||'[]')}catch{return []}});
+ const [weightInput,setWeightInput]=useState('');
+ const dateKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kabul'}).format(new Date());
+ const dayCheck=checked[dateKey]||[];
+ const toggleMeal=(id:string)=>setChecked(previous=>{const next={...previous,[dateKey]:dayCheck.includes(id)?dayCheck.filter(item=>item!==id):[...dayCheck,id]};localStorage.setItem('sanafit-meals-v1',JSON.stringify(next));return next});
+ const addWeight=(event:FormEvent<HTMLFormElement>)=>{event.preventDefault();const value=Number(weightInput);if(!Number.isFinite(value)||value<25||value>300)return;const next=[...weights,{date:dateKey,kg:value}].sort((a,b)=>a.date.localeCompare(b.date));setWeights(next);localStorage.setItem('sanafit-weight-v1',JSON.stringify(next));setWeightInput('')};
+ const lastEntries=weights.slice(-7);const average=lastEntries.length?lastEntries.reduce((sum,item)=>sum+item.kg,0)/lastEntries.length:undefined;
+ const selectedMenu=weeklyMenu.find(item=>item.day===day)||weeklyMenu[0];
+ return <>
+  <section className="guide-intro nutrition-intro"><div className="guide-overline">FOOD, FUEL & GENTLE PROGRESS</div><h1>Sana’s nutrition plan</h1><p>A flexible home-friendly plan for gradual weight and strength gain. Choose what fits her appetite and routine; the options are guides, not strict rules.</p></section>
+  <div className="nutrition-targets"><article><span>DAILY ENERGY GUIDE</span><b>1,900–2,100 <small>kcal</small></b><i>Approximate starting range</i></article><article><span>PROTEIN GUIDE</span><b>65–80+ <small>g</small></b><i>Spread across the day</i></article><article><span>GRADUAL GAIN</span><b>0.2–0.4 <small>kg / week</small></b><i>Use weekly averages</i></article></div>
+  <section className="nutrition-goal"><div className="nutrition-goal-icon"><TrendingUp size={20}/></div><div className="nutrition-goal-copy"><span>HER MILESTONES</span><b>45 kg <i>→</i> 55 kg <i>→</i> 60 kg</b><small>First goal, then a later goal · progress at a comfortable pace</small></div><div className="nutrition-goal-mark">SANA’S PLAN</div></section>
+  <div className="nutrition-tabs" role="tablist" aria-label="Nutrition plan sections"><button role="tab" aria-selected={tab==='today'} className={tab==='today'?'active':''} onClick={()=>setTab('today')}><Clock3 size={15}/> Daily rhythm</button><button role="tab" aria-selected={tab==='week'} className={tab==='week'?'active':''} onClick={()=>setTab('week')}><CalendarDays size={15}/> 7-day menu</button><button role="tab" aria-selected={tab==='guide'} className={tab==='guide'?'active':''} onClick={()=>setTab('guide')}><TrendingUp size={15}/> Weight & tips</button></div>
+  {tab==='today'&&<>
+   <div className="nutrition-section-heading"><div><div className="guide-overline">SMALL, REGULAR MEALS</div><h2>Today’s meal rhythm</h2></div><span>{dayCheck.length} of {mealTimes.length} checked</span></div>
+   <div className="meal-timeline">{mealTimes.map((meal,index)=><article className={`meal-card ${dayCheck.includes(meal.id)?'meal-done':''}`} key={meal.id}><div className="meal-time"><i>{String(index+1).padStart(2,'0')}</i><span>{meal.time}</span></div><div className="meal-body"><header><div><h3>{meal.title}</h3><span>{meal.calories}</span></div><button className="meal-check" onClick={()=>toggleMeal(meal.id)} aria-pressed={dayCheck.includes(meal.id)} aria-label={`${dayCheck.includes(meal.id)?'Unmark':'Mark'} ${meal.title} complete`}>{dayCheck.includes(meal.id)?<Check size={16}/>:null}</button></header><ul>{meal.options.map(option=><li key={option}>{option}</li>)}</ul>{meal.id==='shake'&&<p className="meal-tip">Small appetite? Have half now and the rest later. On workout days, the optional mass gainer can go after training instead.</p>}</div></article>)}</div>
+   <aside className="nutrition-callout"><Apple size={18}/><p><b>Keep it flexible.</b> Pick one option for each “choose one” meal. If a portion feels too big, split it up or choose an easy snack later.</p></aside>
+  </>}
+  {tab==='week'&&<>
+   <div className="nutrition-section-heading"><div><div className="guide-overline">A SIMPLE WEEK OF IDEAS</div><h2>Seven-day menu</h2></div></div>
+   <div className="menu-day-picker">{weeklyMenu.map(item=><button key={item.day} onClick={()=>setDay(item.day)} className={day===item.day?'selected':''} aria-pressed={day===item.day}>{item.day.slice(0,3)}</button>)}</div>
+   <section className="menu-day-card"><header><div><span>MENU FOR</span><h3>{selectedMenu.day}</h3></div><span className="menu-flex-label">Swap options freely</span></header><div className="menu-meals">{selectedMenu.meals.map((meal,index)=><article key={mealTimes[index].id}><span>{mealTimes[index].time}</span><b>{mealTimes[index].title}</b><p>{meal}</p></article>)}</div></section>
+   <p className="nutrition-footnote">The PAN Anabolic Mass entry is optional, is not a meal replacement, and can be swapped for the homemade shake or another snack.</p>
+  </>}
+  {tab==='guide'&&<>
+   <div className="nutrition-section-heading"><div><div className="guide-overline">A CALM WAY TO TRACK PROGRESS</div><h2>Weight & practical tips</h2></div></div>
+   <section className="weight-tracker"><div className="weight-tracker-head"><div><span>RECENT WEIGHT ENTRIES</span><b>{average?`${average.toFixed(1)} kg`:'No entries yet'}</b><small>{average?'Average of the latest '+lastEntries.length+' entries':'Add a morning weight when convenient'}</small></div><div className="weight-badge"><TrendingUp size={19}/></div></div><form onSubmit={addWeight}><label htmlFor="weight-entry">Weight today (kg)</label><input id="weight-entry" type="number" inputMode="decimal" min="25" max="300" step="0.1" value={weightInput} onChange={event=>setWeightInput(event.target.value)} placeholder="e.g. 45.2"/><button type="submit" disabled={!weightInput}>Save entry</button></form>{lastEntries.length>0&&<div className="weight-history">{lastEntries.slice().reverse().map((entry,index)=><div key={`${entry.date}-${index}`}><span>{entry.date}</span><b>{entry.kg.toFixed(1)} kg</b></div>)}</div>}<p className="meal-tip">For a more useful trend, weigh 2–3 mornings a week after using the bathroom and before breakfast, in similar clothing. Look at the average, not a single day.</p></section>
+   <div className="nutrition-tips-grid"><article><b>If the average stays flat</b><p>After 2–3 weeks without an upward trend, add about 100–150 kcal a day: a little extra peanut butter, milk, nuts, naan, yogurt, or shake.</p></article><article><b>Easy calorie additions</b><p>Peanut butter (1 tbsp) ~90–100 kcal · nuts (20 g) ~120 · whole milk (200 ml) ~120 · banana ~100 · 2 dates ~40–50 · cheese (30 g) ~100.</p></article><article><b>Make the week easier</b><p>Batch rice, chicken, beans, and potatoes once or twice weekly; refrigerate or freeze portions safely. Keep quick foods on hand: milk, yogurt, fruit, dates, nuts, cheese, naan.</p></article><article><b>Optional mass gainer</b><p>The supplied plan lists half a serving (60 g) of PAN Anabolic Mass at about 215 kcal and 24 g protein. It is optional, not a meal replacement; reduce the shake if it feels like too much.</p></article></div>
+   <aside className="nutrition-callout"><Info size={18}/><p>Targets and food estimates are approximate, based on the supplied plan. Adjust for appetite and how she feels; if she has a health condition or concerns about weight, a qualified health professional can personalize the plan.</p></aside>
+  </>}
+  <div className="nutrition-local-note">Meal check-ins and weight entries save in this browser on this device.</div>
+ </>;
+}
