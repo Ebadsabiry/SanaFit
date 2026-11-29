@@ -1,3 +1,6 @@
+import { dariContent } from './dari-content';
+import { dariRefinements } from './dari-refinements';
+
 const phrases: Record<string,string> = Object.fromEntries([
  ['Workout','تمرین'],['Weekly plan','برنامهٔ هفتگی'],['Exercises','تمرین‌ها'],['Nutrition','تغذیه'],['Progress','پیشرفت'],['Light mode','حالت روشن'],['Dark mode','حالت تاریک'],['Print plan','چاپ برنامه'],['Switch language','تغییر زبان'],['HOME WORKOUT PLAN','برنامهٔ تمرین در خانه'],['Home program · workouts Saturday, Monday & Wednesday','برنامهٔ خانگی · تمرین‌ها روزهای شنبه، دوشنبه و چهارشنبه'],['SanaFit home','صفحهٔ اصلی سانافیت'],
  ['YOUR WORKOUT TODAY','تمرین امروز شما'],['WEEKLY HOME PLAN','برنامهٔ هفتگی در خانه'],['Today’s exercises','تمرین‌های امروز'],['IN ORDER','به ترتیب'],['SANA’S HOME WORKOUT SCHEDULE','برنامهٔ تمرین خانگی ثنا'],['Weekly home plan','برنامهٔ هفتگی خانه'],['DAY FOCUS','تمرکز روز'],['TODAY’S FOCUS','تمرکز امروز'],['Lower body + glutes','پایین‌تنه و باسن'],['Upper body + core','بالاتنه و عضلات مرکزی'],['Full body + glutes','تمام بدن و باسن'],['Rest / light walking','استراحت / پیاده‌روی سبک'],['Full rest','استراحت کامل'],['Recovery','بازیابی'],['Full recovery','بازیابی کامل'],['Thighs','ران‌ها'],['Glutes','باسن'],['Hamstrings','پشت ران'],['Calves','ساق پا'],['Shoulders','شانه‌ها'],['Arms','بازوها'],['Core','عضلات مرکزی'],['Full body','تمام بدن'],['Easy walking','پیاده‌روی آرام'],['TRAIN','تمرین'],['REST','استراحت'],['Rest','استراحت'],
@@ -56,6 +59,8 @@ Object.assign(phrases,Object.fromEntries([
 ]));
 
 Object.assign(words,Object.fromEntries([['counter','میز'],['goblet','دمبل جلوی سینه'],['yogaball','توپ یوگا']]));
+
+Object.assign(phrases,dariContent,dariRefinements);
 
 export function toDari(input: string): string {
  const trimmed=input.trim();
