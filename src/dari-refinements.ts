@@ -15,7 +15,7 @@ export const dariRefinements: Record<string,string> = Object.fromEntries([
   ['Meal check-ins and weight entries save in this browser on this device.','ثبت وعده‌ها و وزن فقط در همین مرورگر و دستگاه نگهداری می‌شود.'],
   ['and the custom files supplied in the New Exersices folder.','همراه با فایل‌های ویدیویی اختصاصی پوشهٔ تمرین‌های تازه.'],
   ['Exercise demos:','ویدیوهای اجرای تمرین:'],
-  ['The exercise demos are saved on this device. SanaFit can now open without internet.','ویدیوهای تمرین در همین دستگاه ذخیره شده‌اند. اکنون سانافیت بدون اینترنت باز می‌شود.'],
+  ['The exercise demos are saved on this device. SanaFit can now open without internet.','ویدیوهای تمرین در همین دستگاه ذخیره شده‌اند. اکنون ثنا فیت بدون اینترنت باز می‌شود.'],
   ['2–3 mornings a week','هفته‌ای ۲ تا ۳ صبح'],
   ['Weight today (kg)','وزن امروز (کیلوگرام)'],
   ['Average of the latest ','میانگین آخرین '],
