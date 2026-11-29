@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Activity, Apple, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, Download, Dumbbell, Info, Languages, Moon, Printer, Search, Sun, Target, TrendingUp } from 'lucide-react';
+import { Activity, Apple, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, Download, Dumbbell, Info, Languages, Moon, Printer, Search, Sun, Target, TrendingUp, ShoppingCart, RotateCcw } from 'lucide-react';
 import { useRef } from 'react';
 import { allExercises, programWeeks, dayForDate, weekStartKey, warmup, type Exercise, type TrainingDay, type TrainingDay as Day } from './program';
 import { cacheAllExerciseMedia, exerciseMedia, exerciseDemoNotes, exerciseGifCredits } from './exercise-media';
@@ -7,7 +7,7 @@ import { cueFor } from './catalog';
 import { attendanceDb, attendanceId, requestPersistentAttendanceStorage, type AttendanceRecord } from './attendance';
 import { toDari } from './dari';
 
-type Screen = 'today' | 'week' | 'exercises' | 'progress' | 'nutrition';
+type Screen = 'today' | 'week' | 'exercises' | 'progress' | 'nutrition' | 'groceries';
 type Theme = 'dark' | 'light';
 type Language = 'en' | 'fa-AF';
 const originalText=new WeakMap<Text,string>();
@@ -15,7 +15,7 @@ const translatedText=new WeakMap<Text,string>();
 const originalAttributes=new WeakMap<Element,Record<string,{original:string;translated:string}>>();
 const screenFromHash = (hash:string):Screen => {
  const screen=hash.replace(/^#/,'');
- return screen==='week'||screen==='exercises'||screen==='progress'||screen==='nutrition'?screen:'today';
+ return screen==='week'||screen==='exercises'||screen==='progress'||screen==='nutrition'||screen==='groceries'?screen:'today';
 };
 const dayKeys = ['sat','sun','mon','tue','wed','thu','fri'];
 const scheduledDays = ['sat','mon','wed'];
@@ -73,7 +73,7 @@ export default function App(){
  return <div ref={appRoot} className={`guide-shell view-${screen}`} data-theme={theme} lang={language} dir={language==='fa-AF'?'rtl':'ltr'}>
   <header className="guide-header">
    <a className="guide-brand" href="#today" onClick={event=>{event.preventDefault();navigate('today');setSelectedDay(today)}} aria-label="SanaFit home"><span className="guide-brand-icon"><span className="brand-letter-s">S</span></span><span className="guide-brand-copy"><b>{language==='fa-AF'?'ثنا فیت':'SANAFIT'}</b><small>HOME WORKOUT PLAN</small></span></a>
-   <nav className="guide-nav" aria-label="Main navigation"><button className={screen==='today'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('today')}><Target size={16}/> Workout</button><button className={screen==='week'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('week')}><CalendarDays size={16}/> Weekly plan</button><button className={screen==='exercises'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('exercises')}><Dumbbell size={16}/> Exercises</button><button className={screen==='nutrition'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('nutrition')}><Apple size={16}/> Nutrition</button><button className={screen==='progress'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('progress')}><CheckCircle2 size={16}/> Progress</button></nav>
+   <nav className="guide-nav" aria-label="Main navigation"><button className={screen==='today'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('today')}><Target size={16}/> Workout</button><button className={screen==='week'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('week')}><CalendarDays size={16}/> Weekly plan</button><button className={screen==='exercises'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('exercises')}><Dumbbell size={16}/> Exercises</button><button className={screen==='nutrition'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('nutrition')}><Apple size={16}/> Nutrition</button><button className={screen==='groceries'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('groceries')}><ShoppingCart size={16}/> Grocery list</button><button className={screen==='progress'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('progress')}><CheckCircle2 size={16}/> Progress</button></nav>
    <div className="guide-header-actions"><button className="language-toggle" onClick={toggleLanguage} aria-label="Switch language"><Languages size={15}/>{language==='en'?'دری':'English'}</button><button className="guide-theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme==='dark'?'light':'dark'} mode`} title={`Switch to ${theme==='dark'?'light':'dark'} mode`}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==='dark'?'Light mode':'Dark mode'}</span></button><button className="guide-print" onClick={()=>window.print()}><Printer size={16}/><span>Print plan</span></button></div>
   </header>
   <main className="guide-main">
@@ -92,6 +92,7 @@ export default function App(){
    {screen==='exercises'&&<ExerciseLibrary/>}
    {screen==='progress'&&<ProgressPage attendance={attendance} currentWeek={currentWeek}/ >}
    {screen==='nutrition'&&<NutritionPage/>}
+   {screen==='groceries'&&<GroceryPage currentWeek={currentWeek}/>}
    {attendanceError&&<div role="alert" className="attendance-error">{attendanceError}</div>}
   </main>
   <footer className="guide-footer"><span><Activity size={15}/> SANAFIT</span><span>Home program · workouts Saturday, Monday & Wednesday</span><span>Stop for sharp pain, dizziness, chest pain, or unusual breathing difficulty.</span><span className="footer-credit">by <a href="https://sabiry.dev" target="_blank" rel="noreferrer">sabiry.dev</a></span></footer>
@@ -160,6 +161,26 @@ const weeklyMenu=[
  {day:'Thursday',meals:['Oats + milk + banana + dates','Yogurt + peanut butter','Beans + rice + yogurt','Homemade shake','Eggs + naan + cheese','Banana + milk']},
  {day:'Friday',meals:['Eggs + naan + milk','Banana + nuts','Potatoes + beans + yogurt','Homemade shake or half serving mass gainer','Eggs + naan + cheese','Milk + dates']}
 ];
+const grocerySections=[
+ {title:'Protein & dairy',items:[['eggs','Eggs','18–20 large','Breakfasts, dinners, and a few lunch swaps'],['milk','Whole milk','4 litres','Drinks, oats, and homemade shakes'],['yogurt','Full-fat yogurt','1–1.2 kg','Meal sides and quick snacks'],['chicken','Chicken','300–400 g','For 2–3 rice or potato meals'],['beans','Dried beans','300 g dry (or 2 cans)','For 2–3 flexible meals'],['cheese','Cheese','150 g','A few dinners and snacks']]},
+ {title:'Grains & filling foods',items:[['naan','Naan','7–9 small pieces','About 500–600 g total'],['rice','Rice','350–450 g dry','Makes several cooked portions'],['oats','Oats','250 g','For 2–3 breakfasts or shakes'],['potatoes','Potatoes','1–1.2 kg','Lunch or dinner swaps']]},
+ {title:'Fruit, nuts & pantry',items:[['banana','Bananas','10–12','Breakfasts, snacks, and shakes'],['dates','Dates','24–30','For breakfasts, snacks, and shakes'],['nuts','Walnuts or almonds','200 g','Small handfuls for snacks'],['peanut-butter','Peanut butter','1 small jar','For shakes and easy snacks'],['vegetables','Tomatoes and cucumber','4–6 pieces total','Fresh sides with meals'],['oil','Cooking oil','Check pantry','Small amount for cooking']]}
+];
+function GroceryPage({currentWeek}:{currentWeek:string}){
+ const storageKey=`sanafit-grocery-v1:${currentWeek}`;
+ const [bought,setBought]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem(storageKey)||'[]')}catch{return []}});
+ const total=grocerySections.reduce((sum,section)=>sum+section.items.length,0);
+ const toggle=(id:string)=>setBought(previous=>{const next=previous.includes(id)?previous.filter(item=>item!==id):[...previous,id];localStorage.setItem(storageKey,JSON.stringify(next));return next});
+ const reset=()=>{localStorage.removeItem(storageKey);setBought([])};
+ return <>
+  <section className="guide-intro grocery-intro"><div className="guide-overline">SHOP ONCE · EAT WELL ALL WEEK</div><h1>Sana’s weekly grocery list</h1><p>A flexible one-person list based on the 7-day menu. Amounts cover the meals and swaps in the plan; adjust for what you already have and the options you choose.</p></section>
+  <section className="grocery-summary"><div className="grocery-summary-icon"><ShoppingCart size={21}/></div><div><span>THIS WEEK’S SHOP</span><b>{bought.length} of {total} items picked up</b><i><span style={{width:`${bought.length/total*100}%`}}/></i></div><button onClick={()=>window.print()}><Printer size={16}/> Print</button></section>
+  <aside className="grocery-note"><Info size={17}/><p><b>Flexible quantities for one person.</b> This plan includes meal alternatives, so you do not need every item in the exact amounts if you prefer different swaps. Optional mass gainer is not included.</p></aside>
+  <div className="grocery-sections">{grocerySections.map((section,index)=><section className="grocery-category" key={section.title}><header><span className="grocery-category-number">{String(index+1).padStart(2,'0')}</span><h2>{section.title}</h2><small>{section.items.filter(item=>bought.includes(item[0])).length}/{section.items.length} checked</small></header><div>{section.items.map(([id,name,amount,note])=><button key={id} className={`grocery-item ${bought.includes(id)?'is-bought':''}`} aria-pressed={bought.includes(id)} onClick={()=>toggle(id)}><span className="grocery-check">{bought.includes(id)&&<Check size={15}/>}</span><span className="grocery-item-copy"><b>{name}</b><small>{note}</small></span><strong>{amount}</strong></button>)}</div></section>)}</div>
+  <section className="grocery-pantry"><h2>Check your pantry first</h2><p>Oil, salt, and everyday spices may already be at home. Buy the optional PAN Anabolic Mass only if Sana wants it and it suits her; the homemade shake is already part of the plan.</p></section>
+  <button className="grocery-reset" onClick={reset}><RotateCcw size={15}/> Clear this week’s checkmarks</button>
+ </>;
+}
 type NutritionTab='today'|'week'|'guide';
 function NutritionPage(){
  const [tab,setTab]=useState<NutritionTab>('today');
