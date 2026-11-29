@@ -1,12 +1,18 @@
 ﻿import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Activity, Apple, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, Download, Dumbbell, Info, Moon, Printer, Search, Sun, Target, TrendingUp } from 'lucide-react';
+import { Activity, Apple, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, Download, Dumbbell, Info, Languages, Moon, Printer, Search, Sun, Target, TrendingUp } from 'lucide-react';
+import { useRef } from 'react';
 import { allExercises, programWeeks, dayForDate, weekStartKey, warmup, type Exercise, type TrainingDay, type TrainingDay as Day } from './program';
 import { cacheAllExerciseMedia, exerciseMedia, exerciseDemoNotes, exerciseGifCredits } from './exercise-media';
 import { cueFor } from './catalog';
 import { attendanceDb, attendanceId, requestPersistentAttendanceStorage, type AttendanceRecord } from './attendance';
+import { toDari } from './dari';
 
 type Screen = 'today' | 'week' | 'exercises' | 'progress' | 'nutrition';
 type Theme = 'dark' | 'light';
+type Language = 'en' | 'fa-AF';
+const originalText=new WeakMap<Text,string>();
+const translatedText=new WeakMap<Text,string>();
+const originalAttributes=new WeakMap<Element,Record<string,{original:string;translated:string}>>();
 const screenFromHash = (hash:string):Screen => {
  const screen=hash.replace(/^#/,'');
  return screen==='week'||screen==='exercises'||screen==='progress'||screen==='nutrition'?screen:'today';
@@ -22,6 +28,8 @@ export default function App(){
  const [screen,setScreen]=useState<Screen>(()=>screenFromHash(window.location.hash));
  const currentWeek=useMemo(()=>weekStartKey(new Date(),'Asia/Kabul'),[]);
  const [theme,setTheme]=useState<Theme>(storedTheme);
+ const [language,setLanguage]=useState<Language>(()=>localStorage.getItem('sanafit-language')==='fa-AF'?'fa-AF':'en');
+ const appRoot=useRef<HTMLDivElement>(null);
  const [selectedDay,setSelectedDay]=useState(today);
  const [attendance,setAttendance]=useState<AttendanceRecord[]>([]);
  const [attendanceError,setAttendanceError]=useState('');
@@ -32,16 +40,41 @@ export default function App(){
  useEffect(()=>{const syncScreen=()=>setScreen(screenFromHash(window.location.hash));window.addEventListener('hashchange',syncScreen);if(!window.location.hash)window.history.replaceState(null,'','#today');return()=>window.removeEventListener('hashchange',syncScreen)},[]);
  const navigate=(next:Screen)=>{if(screenFromHash(window.location.hash)!==next)window.location.hash=next;setScreen(next)};
  const toggleTheme=()=>setTheme(current=>{const next=current==='dark'?'light':'dark';localStorage.setItem('sanafit-theme',next);return next});
+ const toggleLanguage=()=>setLanguage(current=>{const next:Language=current==='en'?'fa-AF':'en';localStorage.setItem('sanafit-language',next);return next});
+ useEffect(()=>{
+  const root=appRoot.current;if(!root)return;
+  const translateTree=()=>{
+   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let textNode:Text|null;
+   while((textNode=walker.nextNode() as Text|null)){
+    const current=textNode.nodeValue??'';const previousTranslation=translatedText.get(textNode);
+    if(language==='en'){
+     if(previousTranslation===current){textNode.nodeValue=originalText.get(textNode)??current;translatedText.delete(textNode)}
+     else originalText.set(textNode,current);
+    }else if(previousTranslation!==current){originalText.set(textNode,current);const translated=toDari(current);if(translated!==current){translatedText.set(textNode,translated);textNode.nodeValue=translated}}
+   }
+   const elements=root.querySelectorAll<HTMLElement>('*');
+   for(const element of elements)for(const attribute of ['aria-label','aria-description','title','placeholder','alt']){
+    const current=element.getAttribute(attribute);if(current===null)continue;
+    let saved=originalAttributes.get(element);if(!saved){saved={};originalAttributes.set(element,saved)}
+    const previous=saved[attribute];
+    if(language==='en'){
+     if(previous&&previous.translated===current){element.setAttribute(attribute,previous.original);delete saved[attribute]}
+     else saved[attribute]={original:current,translated:current};
+    }else if(!previous||previous.translated!==current){const translated=toDari(current);saved[attribute]={original:current,translated};if(translated!==current)element.setAttribute(attribute,translated)}
+   }
+  };
+  translateTree();const observer=new MutationObserver(translateTree);observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','aria-description','title','placeholder','alt']});return()=>observer.disconnect();
+ },[language,screen,selectedDay]);
  const toggleAttendance=async(dayId:string)=>{
   const id=attendanceId(currentWeek,dayId);
   try{const existing=attendance.find(row=>row.id===id);if(existing){await attendanceDb.entries.delete(id);setAttendance(rows=>rows.filter(row=>row.id!==id))}else{const entry:AttendanceRecord={id,week:currentWeek,dayId,checkedAt:new Date().toISOString()};await attendanceDb.entries.put(entry);void requestPersistentAttendanceStorage();setAttendance(rows=>[...rows.filter(row=>row.id!==id),entry])}setAttendanceError('')}catch{setAttendanceError('Could not save attendance. Keep this page open and try again.')}
  };
  const isAttended=(dayId:string)=>attendance.some(row=>row.id===attendanceId(currentWeek,dayId));
- return <div className={`guide-shell view-${screen}`} data-theme={theme}>
+ return <div ref={appRoot} className={`guide-shell view-${screen}`} data-theme={theme} lang={language} dir={language==='fa-AF'?'rtl':'ltr'}>
   <header className="guide-header">
    <a className="guide-brand" href="#today" onClick={event=>{event.preventDefault();navigate('today');setSelectedDay(today)}} aria-label="SanaFit home"><span className="guide-brand-icon"><span className="brand-letter-s">S</span></span><span className="guide-brand-copy"><b>SANAFIT</b><small>HOME WORKOUT PLAN</small></span></a>
    <nav className="guide-nav" aria-label="Main navigation"><button className={screen==='today'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('today')}><Target size={16}/> Workout</button><button className={screen==='week'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('week')}><CalendarDays size={16}/> Weekly plan</button><button className={screen==='exercises'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('exercises')}><Dumbbell size={16}/> Exercises</button><button className={screen==='nutrition'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('nutrition')}><Apple size={16}/> Nutrition</button><button className={screen==='progress'?'guide-nav-item current':'guide-nav-item'} onClick={()=>navigate('progress')}><CheckCircle2 size={16}/> Progress</button></nav>
-   <div className="guide-header-actions"><button className="guide-theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme==='dark'?'light':'dark'} mode`} title={`Switch to ${theme==='dark'?'light':'dark'} mode`}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==='dark'?'Light mode':'Dark mode'}</span></button><button className="guide-print" onClick={()=>window.print()}><Printer size={16}/><span>Print plan</span></button></div>
+   <div className="guide-header-actions"><button className="language-toggle" onClick={toggleLanguage} aria-label="Switch language"><Languages size={15}/>{language==='en'?'دری':'English'}</button><button className="guide-theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme==='dark'?'light':'dark'} mode`} title={`Switch to ${theme==='dark'?'light':'dark'} mode`}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==='dark'?'Light mode':'Dark mode'}</span></button><button className="guide-print" onClick={()=>window.print()}><Printer size={16}/><span>Print plan</span></button></div>
   </header>
   <main className="guide-main">
    {screen==='today'&&<>
