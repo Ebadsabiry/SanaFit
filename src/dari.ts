@@ -60,16 +60,16 @@ Object.assign(words,Object.fromEntries([['counter','میز'],['goblet','دمبل
 export function toDari(input: string): string {
  const trimmed=input.trim();
  const savedMatch=trimmed.match(/^Saved (\d+) of (\d+) demos\. Connect to the internet and retry the remaining files\.$/);
- if(savedMatch)return englishDigits(`از ${savedMatch[1]} ویدیو از ${savedMatch[2]} ویدیو ذخیره شد. برای ذخیرهٔ فایل‌های باقی‌مانده به اینترنت وصل شوید و دوباره تلاش کنید.`);
+ if(savedMatch)return dariDigits(`از ${savedMatch[1]} ویدیو از ${savedMatch[2]} ویدیو ذخیره شد. برای ذخیرهٔ فایل‌های باقی‌مانده به اینترنت وصل شوید و دوباره تلاش کنید.`);
  const allSavedMatch=trimmed.match(/^All (\d+) exercise demos are saved on this device\. SanaFit can now open offline\.$/);
- if(allSavedMatch)return englishDigits(`همهٔ ${allSavedMatch[1]} ویدیوی تمرین در این دستگاه ذخیره شد. اکنون سانافیت بدون اینترنت باز می‌شود.`);
+ if(allSavedMatch)return dariDigits(`همهٔ ${allSavedMatch[1]} ویدیوی تمرین در این دستگاه ذخیره شد. اکنون سانافیت بدون اینترنت باز می‌شود.`);
  const exact=phrases[trimmed];
- if(exact)return englishDigits(input.replace(trimmed,exact).replace(/\bHTTPS\b/gi,'پیوند امن').replace(/\bAM\b/g,'پیش از چاشت').replace(/\bPM\b/g,'پس از چاشت'));
- if(/^\d+ of \d+ checked$/.test(trimmed))return englishDigits(input.replace(trimmed,trimmed.replace(/(\d+) of (\d+) checked/,'$1 از $2 وعده ثبت شد')));
- if(/^Average of the latest \d+ entries$/.test(trimmed))return englishDigits(input.replace(trimmed,trimmed.replace('Average of the latest ','میانگین آخرین ').replace(' entries',' ثبت')));
+ if(exact)return dariDigits(input.replace(trimmed,exact).replace(/\bHTTPS\b/gi,'پیوند امن').replace(/\bAM\b/g,'پیش از چاشت').replace(/\bPM\b/g,'پس از چاشت'));
+ if(/^\d+ of \d+ checked$/.test(trimmed))return dariDigits(input.replace(trimmed,trimmed.replace(/(\d+) of (\d+) checked/,'$1 از $2 وعده ثبت شد')));
+ if(/^Average of the latest \d+ entries$/.test(trimmed))return dariDigits(input.replace(trimmed,trimmed.replace('Average of the latest ','میانگین آخرین ').replace(' entries',' ثبت')));
  let result=input;
  for(const [en,fa] of Object.entries(words).sort((a,b)=>b[0].length-a[0].length))result=result.replace(new RegExp(`\\b${en}\\b`,'gi'),fa);
- return englishDigits(result);
+ return dariDigits(result);
 }
 
-function englishDigits(value:string){return value.replace(/[۰-۹]/g,d=>'0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)])}
+function dariDigits(value:string){return value.replace(/[0-9]/g,d=>String.fromCharCode(1776+Number(d)))}
