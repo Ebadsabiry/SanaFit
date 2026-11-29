@@ -59,7 +59,7 @@ export default function App(){
     const previous=saved[attribute];
     if(language==='en'){
      if(previous&&previous.translated===current){element.setAttribute(attribute,previous.original);delete saved[attribute]}
-     else saved[attribute]={original:current,translated:current};
+     else delete saved[attribute];
     }else if(!previous||previous.translated!==current){const translated=toDari(current);saved[attribute]={original:current,translated};if(translated!==current)element.setAttribute(attribute,translated)}
    }
   };
