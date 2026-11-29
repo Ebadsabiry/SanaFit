@@ -28,4 +28,11 @@ export const dariRefinements: Record<string,string> = Object.fromEntries([
   ['The calorie and protein amounts are estimates.','مقدار کالری و پروتین‌ها تقریبی هستند.'],
   ['Peanut butter (1 tbsp) ~90–100 kcal · nuts (20 g) ~120 · whole milk (200 ml) ~120 · banana ~100 · 2 dates ~40–50 · cheese (30 g) ~100.','کرهٔ بادام‌زمینی (۱ قاشق غذاخوری) حدود ۹۰ تا ۱۰۰ کیلوکالری؛ چارمغز (۲۰ گرام) حدود ۱۲۰؛ شیر کامل (۲۰۰ میلی‌لیتر) حدود ۱۲۰؛ کیله حدود ۱۰۰؛ ۲ خرما حدود ۴۰ تا ۵۰؛ پنیر (۳۰ گرام) حدود ۱۰۰ کیلوکالری.'],
   ['Milk','شیر'],
+  ['FUEL YOUR STRENGTH GOAL','برای افزایش قدرت و انرژی'],
+  ['Sana’s food plan','برنامهٔ غذایی ثنا'],
+  ['Simple meals, healthy weight gain, and a progress tracker','وعده‌های ساده، افزایش سالم وزن و پیگیری پیشرفت'],
+  ['calories / day','کیلوکالری در روز'],
+  ['protein / day','پروتین در روز'],
+  ['Open nutrition','دیدن برنامهٔ غذایی'],
+  ['Meals checked today','وعده‌های ثبت‌شدهٔ امروز'],
 ]);
